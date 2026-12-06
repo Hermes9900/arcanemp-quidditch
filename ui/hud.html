@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent;
+    font-family: Georgia, 'Times New Roman', serif; color: #f4ecd8; pointer-events: none; user-select: none; }
+  .panel { background: rgba(20, 14, 8, 0.62); border: 1px solid rgba(214, 178, 94, 0.55); border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4); text-shadow: 0 1px 2px #000; }
+  #score { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px;
+    align-items: center; padding: 8px 22px; font-size: 26px; letter-spacing: 1px; }
+  #score .team { display: flex; align-items: center; gap: 10px; }
+  #score .pts { font-size: 32px; font-weight: bold; min-width: 48px; text-align: center; }
+  .red { color: #ff8a7a; } .blue { color: #8ab8ff; }
+  #score .sep { color: #d6b25e; }
+  #me { position: absolute; top: 18px; left: 18px; padding: 10px 14px; font-size: 16px; line-height: 1.5; min-width: 220px; }
+  #me .role { font-size: 20px; }
+  #me .keys { margin-top: 4px; font-size: 14px; color: #e3d6b4; }
+  #me kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px; border: 1px solid #d6b25e;
+    border-radius: 3px; font-family: inherit; font-size: 13px; text-align: center; color: #fff; }
+  .cool { color: #999; }
+  #catch { position: absolute; top: 62%; left: 50%; transform: translateX(-50%); width: 360px; padding: 10px 14px;
+    text-align: center; display: none; }
+  #catch .label { font-size: 15px; margin-bottom: 6px; color: #ffe08a; }
+  #catch .bar { height: 14px; background: rgba(255,255,255,0.12); border-radius: 7px; overflow: hidden; }
+  #catch .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #c99a2e, #ffe08a); transition: width 0.1s linear; }
+  #toasts { position: absolute; top: 28%; left: 50%; transform: translateX(-50%); text-align: center; }
+  .toast { font-size: 26px; margin: 6px 0; padding: 6px 18px; animation: fade 2.6s forwards; }
+  .toast.big { font-size: 46px; color: #ffe08a; }
+  @keyframes fade { 0% { opacity: 0; transform: scale(0.9); } 10% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+  #marker { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid #ff5a3c;
+    border-radius: 50%; box-shadow: 0 0 6px #ff5a3c; display: none; }
+  #marker::after { content: 'Quaffle'; position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #ffb7a6; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+</style>
+</head>
+<body>
+  <div id="score" class="panel">
+    <div class="team red"><span id="nameRed">Red</span><span class="pts" id="ptsRed">0</span></div>
+    <span class="sep">·</span>
+    <div class="team blue"><span class="pts" id="ptsBlue">0</span><span id="nameBlue">Blue</span></div>
+  </div>
+  <div id="me" class="panel">
+    <div class="role" id="role">Waiting for the match…</div>
+    <div class="keys" id="keys"></div>
+  </div>
+  <div id="catch" class="panel">
+    <div class="label">Catching the Golden Snitch…</div>
+    <div class="bar"><div class="fill" id="catchFill"></div></div>
+  </div>
+  <div id="toasts"></div>
+  <div id="marker"></div>
+<script>
+  var teams = { red: 'Red', blue: 'Blue' };
+  var $ = function (id) { return document.getElementById(id); };
+  var ROLE_KEYS = {
+    chaser: '<kbd>G</kbd>grab (hold) <kbd>Q</kbd>pass <kbd>R</kbd>shoot',
+    keeper: '<kbd>G</kbd>grab (hold) <kbd>Q</kbd>pass <kbd>R</kbd>shoot · safe in your area',
+    beater: '<kbd>X</kbd>hit a Bludger where you look',
+    seeker: 'Stay close to the Snitch to catch it'
+  };
+  var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
+
+  function setTeams(t) {
+    if (!t) return;
+    teams = t;
+    $('nameRed').textContent = t.red || 'Red';
+    $('nameBlue').textContent = t.blue || 'Blue';
+  }
+
+  function onState(s) {
+    if (!s) return;
+    setTeams(s.teams);
+    if (s.score) { $('ptsRed').textContent = s.score.red; $('ptsBlue').textContent = s.score.blue; }
+    var you = s.you;
+    if (!you) return;
+    var teamLabel = '<span class="' + you.team + '">' + (teams[you.team] || cap(you.team)) + '</span>';
+    $('role').innerHTML = teamLabel + ' · ' + cap(you.role) + (you.holding ? ' · <b>you have the Quaffle</b>' : '');
+    var tackle = you.tackleReady ? '<kbd>T</kbd>tackle' : '<span class="cool"><kbd>T</kbd>tackle ' + Math.ceil(you.tackleIn) + 's</span>';
+    $('keys').innerHTML = (ROLE_KEYS[you.role] || '') + '<br>' + tackle;
+    var showCatch = you.role === 'seeker' && you.catch > 0.001;
+    $('catch').style.display = showCatch ? 'block' : 'none';
+    $('catchFill').style.width = Math.round((you.catch || 0) * 100) + '%';
+  }
+
+  function toast(d) {
+    if (!d || !d.text) return;
+    var el = document.createElement('div');
+    el.className = 'toast panel' + (d.big ? ' big' : '');
+    el.textContent = d.text;
+    $('toasts').appendChild(el);
+    setTimeout(function () { el.remove(); }, 2700);
+    while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+  }
+
+  function marker(p) {
+    var m = $('marker');
+    if (!p || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) { m.style.display = 'none'; return; }
+    m.style.display = 'block';
+    m.style.left = (p.x * window.innerWidth) + 'px';
+    m.style.top = (p.y * window.innerHeight) + 'px';
+  }
+
+  // Arcane MP dispatches a CustomEvent into the page; listen on both window and document
+  // and handle each event object once, whichever it reaches first.
+  var seen = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+  function on(name, fn) {
+    var h = function (e) {
+      if (seen) { if (seen.has(e)) return; seen.add(e); }
+      fn(e.detail);
+    };
+    window.addEventListener(name, h);
+    document.addEventListener(name, h);
+  }
+  on('qd:state', onState);
+  on('qd:toast', toast);
+  on('qd:teams', setTeams);
+  on('qd:marker', marker);
+
+  try { if (window.callEvent) window.callEvent('qd:ready', null); } catch (e) {}
+</script>
+</body>
+</html>

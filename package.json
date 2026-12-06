@@ -1,0 +1,10 @@
+{
+  "name": "quidditch",
+  "version": "1.0.0",
+  "description": "Team Quidditch: Chasers, Keepers, Beaters and Seekers on brooms, with Quaffle, Bludgers and the Golden Snitch.",
+  "mafiahub": {
+    "serverScripts": ["config.js", "shared/pitch.js", "shared/sim.js", "server/main.js"],
+    "clientScripts": ["client/main.js"],
+    "files": ["ui/hud.html"]
+  }
+}

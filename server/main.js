@@ -24,6 +24,8 @@
   const roster = new Map(); // playerId -> { team, role, name }
   const pendingSetup = new Set(); // playerIds asked for their aim by /quidditch setup
   const objects = new Map(); // key -> WorldObject
+  const inputBudget = new Map(); // playerId -> { windowStart, count }
+  const MAX_INPUTS_PER_SECOND = 20;
 
   // ---- small helpers -----------------------------------------------------------
   const log = (...a) => console.log(TAG, ...a);
@@ -52,9 +54,18 @@
       if (p) emit(p, name, typeof payloadFor === 'function' ? payloadFor(id) : payloadFor);
     }
   }
+  // Stable, server-verified identities. Nicknames are chosen by players, so they never grant admin.
+  function idsOf(p) {
+    const ids = [];
+    for (const [prefix, key] of [['account', 'accountId'], ['steam', 'steamId'], ['epic', 'epicId'], ['discord', 'discordId']]) {
+      try { const v = p[key]; if (v !== undefined && v !== null && String(v) !== '' && String(v) !== '0') ids.push(`${prefix}:${v}`); } catch (_) { /* not available */ }
+    }
+    return ids;
+  }
   function isAdmin(p) {
-    const list = config.admins || [];
-    return list.length === 0 || list.includes(nameOf(p));
+    if (config.allowEveryoneAdmin === true) return true;
+    const list = (config.admins || []).map(String);
+    return idsOf(p).some((id) => list.includes(id));
   }
   function posOf(p) {
     try { const pos = p.position; return pos && Number.isFinite(pos.x) ? pos : null; } catch (_) { return null; }
@@ -284,6 +295,7 @@
     if (!r) return;
     roster.delete(id);
     pendingSetup.delete(id);
+    inputBudget.delete(id);
     if (match) match.removePlayer(id);
     setActive(id, false);
     if (!quiet) tellAll(`${r.name} left the match.`);
@@ -296,7 +308,7 @@
   // ---- commands --------------------------------------------------------------------
   const HELP = [
     '/quidditch join <red|blue> <chaser|keeper|beater|seeker> · /quidditch leave',
-    '/quidditch start · /quidditch stop · /quidditch score · /quidditch teams',
+    '/quidditch start · /quidditch stop · /quidditch score · /quidditch teams · /quidditch whoami',
     '/quidditch setup (admin: builds the pitch where you stand, facing where you look)',
     'Keys: G grab (hold) · Q pass · R shoot · X hit Bludger · T tackle',
   ];
@@ -305,6 +317,13 @@
     const sub = (args[0] || 'help').toLowerCase();
     switch (sub) {
       case 'help': HELP.forEach((l) => tell(player, l)); break;
+      case 'whoami': {
+        const ids = idsOf(player);
+        tell(player, ids.length ? `Your ids: ${ids.join(', ')}` : 'No verified id is available for you.');
+        tell(player, `Admin: ${isAdmin(player) ? 'yes' : 'no'}. To make someone an admin, add one of their ids to admins in config.js.`);
+        log(`whoami ${nameOf(player)}: ${ids.join(', ')}`);
+        break;
+      }
       case 'join': join(player, args[1], args[2]); break;
       case 'leave': leave(pid(player)); break;
       case 'teams': {
@@ -378,6 +397,11 @@
     if (phase !== 'playing' || !match || !payload || typeof payload !== 'object') return;
     const id = pid(player);
     if (!roster.has(id) || !ACTIONS.has(payload.action)) return;
+    const now = Date.now();
+    const b = inputBudget.get(id) || { windowStart: now, count: 0 };
+    if (now - b.windowStart >= 1000) { b.windowStart = now; b.count = 0; }
+    if (++b.count > MAX_INPUTS_PER_SECOND) { inputBudget.set(id, b); return; }
+    inputBudget.set(id, b);
     match.input(id, payload.action, payload.aim);
   });
 

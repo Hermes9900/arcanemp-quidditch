@@ -10,8 +10,9 @@ Built for Arcane MP **1.16.3**.
 
 1. Copy this `quidditch` folder into your server's `resources/` folder, so you have `server/resources/quidditch/package.json`.
 2. Start the server. The log should say `[Quidditch] loaded.`
-3. Join the server, fly to where you want the pitch, face down the length of the pitch, and type `/quidditch setup`.
-4. The server prints a `pitchPlacement: ...` line. Paste it into `config.js` over `pitchPlacement: null,` so the pitch survives restarts. (Server scripts can't write files, so this step is manual.)
+3. Make yourself an admin: join the server, type `/quidditch whoami`, and add one of the ids it shows (for example `steam:7656…`) to `admins` in `config.js`. Restart the server.
+4. Fly to where you want the pitch, face down the length of the pitch, and type `/quidditch setup`.
+5. The server prints a `pitchPlacement: ...` line. Paste it into `config.js` over `pitchPlacement: null,` so the pitch survives restarts. (Server scripts can't write files, so this step is manual.)
 
 The real Hogwarts Quidditch pitch works well. Stand at the centre spot facing one set of goal posts.
 
@@ -23,11 +24,12 @@ The real Hogwarts Quidditch pitch works well. Stand at the centre spot facing on
 | `/quidditch leave` | anyone | leave the match |
 | `/quidditch teams` | anyone | list who's playing |
 | `/quidditch score` | anyone | show the score |
+| `/quidditch whoami` | anyone | show your verified ids and whether you are an admin |
 | `/quidditch setup` | admin | build the pitch where you stand, facing where you look |
 | `/quidditch start` | admin | 5 s countdown, teleports teams to their halves, starts play |
 | `/quidditch stop` | admin | abort the match |
 
-`/qd` works as a short form. Admins are the nicknames in `config.js` → `admins`. **If the list is empty, everyone counts as an admin.**
+`/qd` works as a short form. Admins are listed by verified id (`steam:`, `epic:`, `discord:` or `account:`) in `config.js` → `admins`, never by nickname, because players choose their own nicknames. With an empty list nobody is an admin. On a private server with friends you can set `allowEveryoneAdmin: true` to let everyone run setup, start and stop.
 
 Each team can have up to 3 Chasers, 1 Keeper, 2 Beaters and 1 Seeker. Short teams are fine; each side just needs at least one player.
 

@@ -3,8 +3,13 @@
 (function (root) {
   'use strict';
   const config = {
-    // Nicknames allowed to run /quidditch setup, start and stop. Empty = everyone.
+    // Who may run /quidditch setup, start and stop. Use verified ids, never nicknames
+    // (players pick their own nickname). Type /quidditch whoami in-game to see yours, e.g.
+    // admins: ['steam:76561198000000000', 'account:12345'],
     admins: [],
+    // true lets EVERY player run setup/start/stop: handy on a private server with friends,
+    // unsafe on a public one (anyone could stop matches or move the pitch).
+    allowEveryoneAdmin: false,
 
     // The saved pitch. Run /quidditch setup in-game, then paste the line it prints here, e.g.
     // pitchPlacement: { center: { x: 12345, y: -6789, z: 1000 }, yaw: 90 },

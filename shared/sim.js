@@ -54,7 +54,7 @@
       if (!ROLES.includes(role) || (team !== 'red' && team !== 'blue')) throw new Error('bad team/role');
       players.set(id, {
         id, team, role, pos: null, lastPos: null, vel: v(), aimDir: null,
-        grabHeld: false, tackleReadyAt: 0, regrabAt: 0, catch: 0,
+        grabHeld: false, tackleReadyAt: 0, regrabAt: 0, catch: 0, stunnedUntil: 0,
       });
     }
 
@@ -134,7 +134,7 @@
       if (quaffle.state === 'held') return;
       let best = null, bestD = Q.grabRange;
       for (const p of active()) {
-        if (!p.grabHeld || (p.role !== 'chaser' && p.role !== 'keeper') || t < p.regrabAt) continue;
+        if (!p.grabHeld || (p.role !== 'chaser' && p.role !== 'keeper') || t < p.regrabAt || t < p.stunnedUntil) continue;
         const d = dist(p.pos, quaffle.pos);
         if (d <= bestD) { bestD = d; best = p; }
       }
@@ -197,6 +197,8 @@
     function applyEffect(p, kind, push) {
       if (quaffle.holder === p.id) drop(p);
       const e = kind === 'tackled' ? T : H;
+      p.stunnedUntil = t + e.stunMs / 1000;
+      p.grabHeld = false;
       events.push({ type: 'effect', id: p.id, kind, push, stunMs: e.stunMs });
     }
 
@@ -337,6 +339,8 @@
       const dir = aim && isVec(aim.dir) ? norm(pitch.dirToLocal(aim.dir)) : null;
       if (dir && len(dir) > 0.5) p.aimDir = dir;
       if (!p.pos) return;
+      if (action === 'grabUp') { p.grabHeld = false; return; }
+      if (t < p.stunnedUntil) return; // stunned: the server ignores actions, whatever the client sends
       const d = p.aimDir || facing(p);
       switch (action) {
         case 'grabDown': p.grabHeld = true; break;

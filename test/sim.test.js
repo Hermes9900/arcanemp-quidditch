@@ -254,6 +254,27 @@ test('removing the Quaffle holder drops it loose and play continues', () => {
   assert.equal(match.balls.quaffle.state, 'loose');
 });
 
+test('a stunned player cannot act until the stun ends (server-enforced)', () => {
+  const { match } = setup();
+  match.addPlayer(1, 'red', 'chaser');
+  match.addPlayer(2, 'blue', 'chaser');
+  place(match, 1, 0, 0, 10);
+  place(match, 2, 3, 0, 10);
+  match.input(1, 'tackle', aim({ x: 0, y: 0, z: 10 }, { x: 1, y: 0, z: 0 }));
+  match.step(DT); // player 2 stunned for 1 s
+  putQuaffle(match, 3, 0, 10);
+  match.input(2, 'grabDown', null);
+  match.step(DT);
+  assert.equal(match.balls.quaffle.holder, null, 'grab ignored while stunned');
+  match.input(2, 'tackle', aim({ x: 3, y: 0, z: 10 }, { x: -1, y: 0, z: 0 }));
+  assert.equal(match.step(DT).filter((e) => e.type === 'effect').length, 0, 'tackle ignored while stunned');
+  run(match, 1.0);
+  putQuaffle(match, 3, 0, 10);
+  match.input(2, 'grabDown', null);
+  match.step(DT);
+  assert.equal(match.balls.quaffle.holder, 2, 'grab works after the stun');
+});
+
 test('input from an unknown or removed player is ignored', () => {
   const { match } = setup();
   assert.doesNotThrow(() => match.input(42, 'tackle', aim({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 })));

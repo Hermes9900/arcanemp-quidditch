@@ -93,3 +93,11 @@ client/main.js     keys, aim, stuns, HUD bridge (sent to players automatically)
 ui/hud.html        on-screen HUD
 test/              unit tests: node --test test/*.test.js
 ```
+
+## License and credit
+
+Created by **[Hermes9900](https://github.com/Hermes9900)**. Released under the [MIT License](LICENSE).
+
+You're free to use this on your server, change it, share it and build on it, including in your own projects. The only requirement is credit: keep the `LICENSE` file (with the copyright line) in any copy or modified version you share. If you run it on a public server or post a modified version, a mention such as "Quidditch mod by Hermes9900" is appreciated.
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).

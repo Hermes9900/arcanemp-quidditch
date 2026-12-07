@@ -98,6 +98,12 @@ test/              unit tests: node --test test/*.test.js
 
 Created by **[Hermes9900](https://github.com/Hermes9900)**. Released under the [MIT License](LICENSE).
 
-You're free to use this on your server, change it, share it and build on it, including in your own projects. The only requirement is credit: keep the `LICENSE` file (with the copyright line) in any copy or modified version you share. If you run it on a public server or post a modified version, a mention such as "Quidditch mod by Hermes9900" is appreciated.
+You're free to:
+
+- **Use it** on any server, public or private.
+- **Change it** however you like: new rules, positions, balls, controls, HUD, balance tweaks, or a completely different mode built from it. You don't need to ask first.
+- **Share it**, including your changed versions.
+
+The only requirement is credit: keep the `LICENSE` file (with the copyright line) in any copy or changed version you share. If you run it on a public server or post a changed version, a mention such as "Quidditch mod by Hermes9900" (or "based on the Quidditch mod by Hermes9900") is appreciated.
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
